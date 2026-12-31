@@ -117,7 +117,7 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
       <div class="max-w-3xl">
         <p class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-brand-600 dark:text-brand-300 mb-3">
-          Prueba visible de 7 días • Anti-duplicados Gmail y Cédula
+          Prueba visible de 7 días • Membresías de 30 días • Anti-duplicados
         </p>
         <h1 class="font-display text-3xl sm:text-5xl font-extrabold tracking-tight text-ink-900 dark:text-white leading-[1.1]">
           Encuentra técnicos y servicios confiables en toda Venezuela.
@@ -323,7 +323,7 @@
       <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
         <div>
           <h3 class="font-display text-lg font-extrabold text-ink-900 dark:text-white">Membresías y Reporte de Pago</h3>
-          <p class="text-xs text-ink-500 dark:text-slate-400">Renueva tu perfil tras los 7 días de prueba.</p>
+          <p class="text-xs text-ink-500 dark:text-slate-400">Duración de 30 días tras confirmar el pago.</p>
         </div>
         <button type="button" onclick="closePaymentModal()" class="text-ink-400 hover:text-ink-900 dark:hover:text-white font-bold text-lg px-2">✕</button>
       </div>
@@ -336,14 +336,14 @@
             <input type="radio" name="planType" value="Plan Pro ($5/mes)" checked class="mt-0.5" />
             <div>
               <p class="font-bold text-sm">Plan Pro — $5/mes</p>
-              <p class="text-xs text-ink-500 dark:text-slate-400">Presencia en búsquedas sin etiqueta de plan.</p>
+              <p class="text-xs text-ink-500 dark:text-slate-400">30 días activos sin etiqueta de plan.</p>
             </div>
           </label>
           <label class="p-3.5 rounded-xl border border-amber-300 dark:border-amber-700/80 cursor-pointer flex items-start gap-2.5 bg-amber-50/40 dark:bg-amber-950/25">
             <input type="radio" name="planType" value="Plan Top ($12/mes)" class="mt-0.5" />
             <div>
               <p class="font-bold text-sm">Plan Top — $12/mes</p>
-              <p class="text-xs text-ink-500 dark:text-slate-400">Diseño exclusivo, Recomendado y prioridad.</p>
+              <p class="text-xs text-ink-500 dark:text-slate-400">30 días con Recomendado y prioridad.</p>
             </div>
           </label>
         </div>
@@ -382,7 +382,7 @@
 
       <div id="paymentSuccess" class="hidden p-8 text-center">
         <h4 class="font-display text-lg font-extrabold">¡Pago reportado!</h4>
-        <p class="text-sm text-ink-500 dark:text-slate-400 mt-1">Lo revisaremos en el panel admin para activar tu membresía.</p>
+        <p class="text-sm text-ink-500 dark:text-slate-400 mt-1">Quedó pendiente. Al confirmarlo en admin, se activarán 30 días automáticamente.</p>
         <button type="button" onclick="closePaymentModal()" class="mt-4 px-5 py-2.5 rounded-xl bg-brand-600 text-white text-sm font-bold">Listo</button>
       </div>
     </div>
@@ -394,7 +394,7 @@
       <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
         <div>
           <h3 class="font-display text-lg font-extrabold text-ink-900 dark:text-white">Panel de Administración</h3>
-          <p class="text-xs text-ink-500 dark:text-slate-400">Aprueba solicitudes, asigna Top/Pro, quita de búsqueda o elimina.</p>
+          <p class="text-xs text-ink-500 dark:text-slate-400">Aprueba solicitudes, confirma pagos (30 días auto), gestiona servicios.</p>
         </div>
         <button type="button" onclick="closeAdminModal()" class="text-ink-400 hover:text-ink-900 dark:hover:text-white font-bold text-lg px-2">✕</button>
       </div>
@@ -431,6 +431,7 @@
     const SUPABASE_ANON_KEY = 'sb_publishable_Z2AZ7my_jYVRg3Xp-59IaA_k6K0pl7o';
     const ADMIN_PIN = 'Y34810319y.';
     const TRIAL_DAYS = 7;
+    const PLAN_DAYS = 30;
 
     let supabaseClient = null;
     try {
@@ -535,6 +536,7 @@
     let DB_SERVICES = [];
     let LOCAL_REQUESTS = JSON.parse(localStorage.getItem('rp_solicitudes') || '[]');
     let LOCAL_PAYMENTS = JSON.parse(localStorage.getItem('rp_pagos') || '[]');
+    let CONFIRMED_MEMBERSHIPS = JSON.parse(localStorage.getItem('rp_confirmed_memberships') || '{}');
     let REGISTERED_IDENTITIES = JSON.parse(localStorage.getItem('rp_identidades') || '[]');
     let HIDDEN_MOCK_IDS = JSON.parse(localStorage.getItem('rp_hidden_mocks') || '[]');
     let MOCK_TIER_OVERRIDES = JSON.parse(localStorage.getItem('rp_mock_tiers') || '{}');
@@ -551,10 +553,18 @@
     function saveLocal() {
       localStorage.setItem('rp_solicitudes', JSON.stringify(LOCAL_REQUESTS));
       localStorage.setItem('rp_pagos', JSON.stringify(LOCAL_PAYMENTS));
+      localStorage.setItem('rp_confirmed_memberships', JSON.stringify(CONFIRMED_MEMBERSHIPS));
       localStorage.setItem('rp_identidades', JSON.stringify(REGISTERED_IDENTITIES));
       localStorage.setItem('rp_hidden_mocks', JSON.stringify(HIDDEN_MOCK_IDS));
       localStorage.setItem('rp_mock_tiers', JSON.stringify(MOCK_TIER_OVERRIDES));
       localStorage.setItem('rp_reviews', JSON.stringify(REVIEWS_BY_SERVICE));
+    }
+
+    function detectTierFromPlan(planText) {
+      const p = (planText || '').toLowerCase();
+      if (p.includes('top') || p.includes('destacado') || p.includes('12')) return 'top';
+      if (p.includes('pro') || p.includes('verificado') || p.includes('5')) return 'pro';
+      return 'base';
     }
 
     function normalizeEmail(email) {
@@ -563,6 +573,20 @@
 
     function normalizeCedula(cedula) {
       return (cedula || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    }
+
+    function isExpired(isoDate) {
+      if (!isoDate) return false;
+      return new Date(isoDate).getTime() <= Date.now();
+    }
+
+    function getActiveMembership(email, businessName) {
+      const e = normalizeEmail(email);
+      const n = (businessName || '').trim().toLowerCase();
+      const entry = (e && CONFIRMED_MEMBERSHIPS[e]) || (n && CONFIRMED_MEMBERSHIPS['name:' + n]) || null;
+      if (!entry) return null;
+      if (entry.expiresAt && isExpired(entry.expiresAt)) return null;
+      return entry;
     }
 
     function applyTheme(theme) {
@@ -664,14 +688,20 @@
 
     function isServiceVisible(item) {
       if (item.estado === 'pausado' || item.estado === 'vencido') return false;
-      if (item.estado === 'prueba_7_dias' && item.vence_prueba_en) {
-        if (new Date(item.vence_prueba_en).getTime() <= Date.now()) return false;
+      const activeMem = getActiveMembership(item.correo_gmail, item.name);
+      if (activeMem) return true;
+      if (item.vence_en && isExpired(item.vence_en)) return false;
+      if (item.estado === 'prueba_7_dias' && item.vence_prueba_en && isExpired(item.vence_prueba_en)) {
+        return false;
       }
       return true;
     }
 
     function getPlanTier(item) {
       if (MOCK_TIER_OVERRIDES[item.id]) return MOCK_TIER_OVERRIDES[item.id];
+      const activeMem = getActiveMembership(item.correo_gmail, item.name);
+      if (activeMem) return activeMem.tier;
+      if (item.vence_en && isExpired(item.vence_en)) return 'base';
       if (item.plan_tier === 'top' || item.featured) return 'top';
       if (item.plan_tier === 'pro' || item.verified) return 'pro';
       return 'base';
@@ -889,6 +919,7 @@
           featured: Boolean(row.destacado),
           estado: row.estado || 'prueba_7_dias',
           vence_prueba_en: row.vence_prueba_en,
+          vence_en: row.vence_en,
           correo_gmail: row.correo_gmail,
           cedula: row.cedula
         }));
@@ -1101,6 +1132,11 @@
       if (!req) return;
       req.estado = 'aprobada';
 
+      const paid = getActiveMembership(req.correo_gmail, req.nombre_negocio);
+      const autoTier = paid ? paid.tier : 'base';
+      const autoEstado = paid ? 'activo' : 'prueba_7_dias';
+      const venceEn = paid ? paid.expiresAt : null;
+
       const newService = {
         id: 'srv_' + Date.now(),
         name: req.nombre_negocio,
@@ -1110,11 +1146,12 @@
         description: req.descripcion,
         price: req.precio_referencial,
         whatsapp: (req.whatsapp || '').replace(/\D/g, ''),
-        plan_tier: 'base',
-        verified: false,
-        featured: false,
-        estado: 'prueba_7_dias',
+        plan_tier: autoTier,
+        verified: autoTier === 'pro' || autoTier === 'top',
+        featured: autoTier === 'top',
+        estado: autoEstado,
         vence_prueba_en: req.vence_prueba_en || new Date(Date.now() + TRIAL_DAYS * 86400000).toISOString(),
+        vence_en: venceEn,
         correo_gmail: req.correo_gmail,
         cedula: req.cedula
       };
@@ -1131,8 +1168,11 @@
             descripcion: newService.description,
             precio_referencial: newService.price,
             whatsapp: newService.whatsapp,
-            estado: 'prueba_7_dias',
-            vence_prueba_en: newService.vence_prueba_en
+            verificado: newService.verified,
+            destacado: newService.featured,
+            estado: newService.estado,
+            vence_prueba_en: newService.vence_prueba_en,
+            vence_en: newService.vence_en
           }]);
           await loadServiciosFromSupabase();
         } catch (err) {
@@ -1144,16 +1184,82 @@
       saveLocal();
       renderServices();
       renderAdminContent();
-      setAdminFeedback('Solicitud aprobada y publicada con 7 días de prueba.');
+      setAdminFeedback(
+        paid
+          ? `Solicitud aprobada. Se aplicó automáticamente el Plan ${autoTier.toUpperCase()} por 30 días.`
+          : 'Solicitud aprobada y publicada con 7 días de prueba.'
+      );
+    }
+
+    async function confirmPayment(id) {
+      const pago = LOCAL_PAYMENTS.find(p => p.id === id);
+      if (!pago) return;
+
+      const tier = detectTierFromPlan(pago.plan);
+      const expiresAt = new Date(Date.now() + PLAN_DAYS * 86400000).toISOString();
+      pago.estado = 'confirmado';
+      pago.vence_en = expiresAt;
+
+      const emailNorm = normalizeEmail(pago.correo_gmail);
+      const nameNorm = (pago.negocio || '').trim().toLowerCase();
+      const membershipInfo = { tier, plan: pago.plan, confirmedAt: new Date().toISOString(), expiresAt };
+
+      if (emailNorm) CONFIRMED_MEMBERSHIPS[emailNorm] = membershipInfo;
+      if (nameNorm) CONFIRMED_MEMBERSHIPS['name:' + nameNorm] = membershipInfo;
+
+      let updatedExisting = false;
+      for (const srv of DB_SERVICES) {
+        const sameEmail = emailNorm && normalizeEmail(srv.correo_gmail) === emailNorm;
+        const sameName = nameNorm && (srv.name || '').trim().toLowerCase() === nameNorm;
+        if (sameEmail || sameName) {
+          srv.plan_tier = tier;
+          srv.featured = tier === 'top';
+          srv.verified = tier === 'pro' || tier === 'top';
+          srv.estado = 'activo';
+          srv.vence_en = expiresAt;
+          updatedExisting = true;
+
+          if (supabaseClient && typeof srv.id === 'string' && !srv.id.startsWith('srv_')) {
+            try {
+              await supabaseClient.from('servicios').update({
+                destacado: srv.featured,
+                verificado: srv.verified,
+                estado: 'activo',
+                vence_en: expiresAt
+              }).eq('id', srv.id);
+            } catch (err) {
+              console.warn('Auto tier supabase update error:', err);
+            }
+          }
+        }
+      }
+
+      if (supabaseClient && typeof id === 'string' && !id.startsWith('pay_')) {
+        try {
+          await supabaseClient.from('pagos').update({ estado: 'confirmado' }).eq('id', id);
+        } catch (err) {
+          console.warn('Pago confirm supabase error:', err);
+        }
+      }
+
+      saveLocal();
+      renderServices();
+      renderAdminContent();
+      setAdminFeedback(
+        updatedExisting
+          ? `Pago confirmado. Plan ${tier.toUpperCase()} activo por 30 días (vence automáticamente).`
+          : `Pago confirmado. Cuando ${pago.negocio} publique, tendrá Plan ${tier.toUpperCase()} por 30 días.`
+      );
     }
 
     async function setServiceTier(id, tier, isMock) {
+      const expiresAt = new Date(Date.now() + PLAN_DAYS * 86400000).toISOString();
       if (isMock) {
         MOCK_TIER_OVERRIDES[id] = tier;
         saveLocal();
         renderServices();
         renderAdminContent();
-        setAdminFeedback(`Nivel actualizado a ${tier.toUpperCase()}.`);
+        setAdminFeedback(`Nivel actualizado a ${tier.toUpperCase()} (30 días).`);
         return;
       }
 
@@ -1162,13 +1268,15 @@
       srv.plan_tier = tier;
       srv.featured = tier === 'top';
       srv.verified = tier === 'pro' || tier === 'top';
+      srv.vence_en = expiresAt;
 
       if (supabaseClient && typeof id === 'string' && !id.startsWith('srv_')) {
         try {
           await supabaseClient.from('servicios').update({
             destacado: srv.featured,
             verificado: srv.verified,
-            estado: 'activo'
+            estado: 'activo',
+            vence_en: expiresAt
           }).eq('id', id);
         } catch (err) {
           console.warn('Tier update error:', err);
@@ -1177,7 +1285,7 @@
 
       renderServices();
       renderAdminContent();
-      setAdminFeedback(`Nivel actualizado a ${tier.toUpperCase()}.`);
+      setAdminFeedback(`Nivel actualizado a ${tier.toUpperCase()} (30 días).`);
     }
 
     async function toggleServiceVisibility(id, isMock) {
@@ -1273,15 +1381,18 @@
 
         box.innerHTML = all.map(s => {
           const tier = getPlanTier(s);
+          const vencLabel = s.vence_en
+            ? (isExpired(s.vence_en) ? ' • VENCIDO' : ` • vence ${new Date(s.vence_en).toLocaleDateString()}`)
+            : '';
           return `
             <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
               <div>
-                <p class="font-bold text-sm">${s.name} <span class="text-xs px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800">${s.estado} • ${tier.toUpperCase()}</span></p>
+                <p class="font-bold text-sm">${s.name} <span class="text-xs px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800">${s.estado} • ${tier.toUpperCase()}${vencLabel}</span></p>
                 <p class="text-xs text-ink-500">${s.parroquia}, ${s.estado_venezuela} • ${s.price}</p>
               </div>
               <div class="flex flex-wrap gap-2">
-                <button type="button" onclick="setServiceTier('${s.id}', 'top', ${s.isMock})" class="px-2.5 py-1.5 rounded-lg bg-amber-500 text-white text-xs font-bold">Top</button>
-                <button type="button" onclick="setServiceTier('${s.id}', 'pro', ${s.isMock})" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold">Pro</button>
+                <button type="button" onclick="setServiceTier('${s.id}', 'top', ${s.isMock})" class="px-2.5 py-1.5 rounded-lg bg-amber-500 text-white text-xs font-bold">Top (30d)</button>
+                <button type="button" onclick="setServiceTier('${s.id}', 'pro', ${s.isMock})" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold">Pro (30d)</button>
                 <button type="button" onclick="toggleServiceVisibility('${s.id}', ${s.isMock})" class="px-3 py-1.5 rounded-lg bg-amber-100 text-amber-900 text-xs font-bold">
                   ${s.estado === 'pausado' ? 'Mostrar en búsqueda' : 'Quitar de búsqueda'}
                 </button>
@@ -1299,15 +1410,22 @@
         box.innerHTML = '<p class="text-sm text-ink-500">No hay pagos reportados.</p>';
         return;
       }
-      box.innerHTML = LOCAL_PAYMENTS.map(p => `
+      box.innerHTML = LOCAL_PAYMENTS.map(p => {
+        const isConfirmed = p.estado === 'confirmado';
+        const vencText = p.vence_en ? ` • vence ${new Date(p.vence_en).toLocaleDateString()}` : '';
+        return `
         <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
           <div>
             <p class="font-bold text-sm">${p.negocio} — ${p.plan}</p>
-            <p class="text-xs text-ink-500">${p.metodo} • Ref: ${p.referencia}</p>
+            <p class="text-xs text-ink-500">${p.correo_gmail ? p.correo_gmail + ' • ' : ''}${p.metodo} • Ref: ${p.referencia}${vencText}</p>
           </div>
-          <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">${p.estado}</span>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold px-2.5 py-1 rounded-full ${isConfirmed ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${p.estado}</span>
+            ${!isConfirmed ? `<button type="button" onclick="confirmPayment('${p.id}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Confirmar pago</button>` : ''}
+          </div>
         </div>
-      `).join('');
+      `;
+      }).join('');
     }
 
     // Init
