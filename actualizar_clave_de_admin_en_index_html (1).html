@@ -1,0 +1,1343 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ResuelvePro — Directorio de Servicios en Venezuela</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#4f46e5',
+              600: '#4338ca',
+              700: '#3730a3',
+              900: '#1e1b4b',
+            },
+            ink: {
+              900: '#0f172a',
+              700: '#334155',
+              500: '#64748b',
+              400: '#94a3b8',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'system-ui', 'sans-serif'],
+          },
+          boxShadow: {
+            'card': '0 1px 3px rgba(15, 23, 42, 0.04), 0 6px 16px -4px rgba(15, 23, 42, 0.06)',
+            'card-hover': '0 12px 28px -8px rgba(15, 23, 42, 0.12), 0 4px 10px -2px rgba(15, 23, 42, 0.04)',
+            'brand-glow': '0 10px 24px -6px rgba(79, 70, 229, 0.45)',
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Fuentes -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Supabase JS v2 -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Jerarquía de superficies, bordes y controles en modo oscuro */
+    html.dark body {
+      background-image: radial-gradient(920px 420px at 50% -8%, rgba(79, 70, 229, 0.16), transparent 65%);
+    }
+    .dark input,
+    .dark select,
+    .dark textarea {
+      color-scheme: dark;
+    }
+    .dark .surface-card {
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.96) 0%, rgba(15, 23, 42, 0.88) 100%);
+      border-color: rgba(51, 65, 85, 0.78);
+      box-shadow: 0 10px 28px -12px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    }
+    .dark .surface-top {
+      background:
+        radial-gradient(360px 140px at 90% 0%, rgba(245, 158, 11, 0.15), transparent 70%),
+        linear-gradient(160deg, rgba(30, 27, 75, 0.74) 0%, rgba(15, 23, 42, 0.96) 58%);
+      border-color: rgba(251, 191, 36, 0.58);
+      box-shadow: 0 16px 36px -14px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(251, 191, 36, 0.14), inset 0 1px 0 rgba(253, 230, 138, 0.16);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-ink-900 dark:bg-slate-950 dark:text-slate-100 transition-colors min-h-screen flex flex-col">
+
+  <!-- Navbar -->
+  <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-950/85 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/90">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <a href="#" class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-brand-600 text-white font-display font-extrabold flex items-center justify-center shadow-brand-glow">
+          RP
+        </div>
+        <div>
+          <span class="font-display font-extrabold text-lg tracking-tight text-ink-900 dark:text-white">ResuelvePro</span>
+          <span class="hidden sm:inline-block ml-1.5 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-brand-50 text-brand-700 dark:bg-brand-950/90 dark:text-brand-200 dark:border dark:border-brand-800/60">
+            Venezuela
+          </span>
+        </div>
+      </a>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button id="themeToggle" type="button" onclick="toggleTheme()" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 text-xs font-bold text-ink-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+          Tema
+        </button>
+        <button type="button" onclick="openPaymentModal()" class="px-3.5 py-2 rounded-xl border border-brand-200 dark:border-brand-800/80 bg-brand-50/70 dark:bg-brand-950/70 text-brand-700 dark:text-brand-200 text-xs sm:text-sm font-bold hover:bg-brand-100/80 dark:hover:bg-brand-900/60 transition-colors">
+          Membresías
+        </button>
+        <button type="button" onclick="openPublishModal()" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs sm:text-sm font-bold shadow-brand-glow transition-all active:scale-95">
+          Publicar servicio
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero + Buscador -->
+  <section class="bg-white dark:bg-slate-900/70 border-b border-slate-200/70 dark:border-slate-800/90">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
+      <div class="max-w-3xl">
+        <p class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-brand-600 dark:text-brand-300 mb-3">
+          Prueba visible de 7 días • Anti-duplicados Gmail y Cédula
+        </p>
+        <h1 class="font-display text-3xl sm:text-5xl font-extrabold tracking-tight text-ink-900 dark:text-white leading-[1.1]">
+          Encuentra técnicos y servicios confiables en toda Venezuela.
+        </h1>
+        <p class="mt-3 text-sm sm:text-base text-ink-500 dark:text-slate-300/85 max-w-2xl">
+          Filtra por categoría, estado y parroquia, revisa reseñas reales y contacta directo por WhatsApp.
+        </p>
+      </div>
+
+      <!-- Barra de búsqueda -->
+      <div class="mt-7 p-3 rounded-2xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 grid grid-cols-1 md:grid-cols-12 gap-3 shadow-card dark:shadow-none">
+        <div class="md:col-span-5">
+          <label for="searchInput" class="sr-only">Buscar servicio</label>
+          <input id="searchInput" type="text" placeholder="¿Qué necesitas? Ej: aire, plomería, PC, electricidad..."
+            class="w-full px-4 py-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 text-sm font-medium focus:outline-none focus:border-brand-600 focus:ring-4 focus:ring-brand-500/15" />
+        </div>
+        <div class="md:col-span-3">
+          <label for="stateFilter" class="sr-only">Estado</label>
+          <select id="stateFilter"
+            class="w-full px-3.5 py-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 text-slate-900 dark:text-slate-100 text-sm font-semibold focus:outline-none focus:border-brand-600">
+            <option value="">Selecciona un estado</option>
+          </select>
+        </div>
+        <div class="md:col-span-3">
+          <label for="parishFilter" class="sr-only">Parroquia</label>
+          <select id="parishFilter"
+            class="w-full px-3.5 py-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 text-slate-900 dark:text-slate-100 text-sm font-semibold focus:outline-none focus:border-brand-600">
+            <option value="">Selecciona una parroquia</option>
+          </select>
+        </div>
+        <div class="md:col-span-1 flex">
+          <button type="button" onclick="resetFilters()" title="Limpiar filtros"
+            class="w-full py-3 rounded-xl bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold transition-colors">
+            Limpiar
+          </button>
+        </div>
+      </div>
+
+      <!-- Categorías -->
+      <div id="categoryPills" class="mt-5 flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+    </div>
+  </section>
+
+  <!-- Resultados -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8">
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+      <div>
+        <h2 id="resultsTitle" class="font-display text-xl font-extrabold text-ink-900 dark:text-white">Servicios disponibles</h2>
+        <p id="resultsCount" class="text-xs font-medium text-ink-500 dark:text-slate-400 mt-0.5">Cargando...</p>
+      </div>
+      <div class="flex items-center gap-2 text-xs text-ink-500 dark:text-slate-400">
+        <span id="dbStatusBadge" class="px-2.5 py-1 rounded-full bg-slate-200/70 dark:bg-slate-900 dark:border dark:border-slate-800 font-semibold">Modo local</span>
+      </div>
+    </div>
+
+    <div id="servicesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+
+    <div id="emptyState" class="hidden text-center py-16 px-6 rounded-2xl surface-card bg-white border border-slate-200 dark:border-slate-800">
+      <p class="font-display text-lg font-bold text-ink-900 dark:text-white">No encontramos servicios con ese filtro</p>
+      <p class="text-sm text-ink-500 dark:text-slate-400 mt-1">Prueba cambiando el estado, parroquia o limpia los filtros.</p>
+      <button type="button" onclick="resetFilters()" class="mt-4 px-4 py-2 rounded-xl bg-brand-600 text-white text-sm font-bold">
+        Ver todos los servicios
+      </button>
+    </div>
+  </main>
+
+  <!-- Footer limpio (acceso secreto por Ctrl+Shift+A o ?admin=1) -->
+  <footer class="border-t border-slate-200/80 dark:border-slate-800/90 bg-white dark:bg-slate-950/90 py-6">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-3 text-xs text-ink-500 dark:text-slate-400">
+      <p>ResuelvePro Venezuela • Directorio local con verificación y membresías.</p>
+      <span class="text-[11px] opacity-60">v1.0</span>
+    </div>
+  </footer>
+
+  <!-- Modal: Valoraciones y Reseñas -->
+  <div id="reviewsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl">
+      <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <div>
+          <h3 id="reviewsTitle" class="font-display text-lg font-extrabold text-ink-900 dark:text-white">Reseñas</h3>
+          <p id="reviewsSubtitle" class="text-xs text-ink-500 dark:text-slate-400">Valoraciones de clientes reales</p>
+        </div>
+        <button type="button" onclick="closeReviewsModal()" class="text-ink-400 hover:text-ink-900 dark:hover:text-white font-bold text-lg px-2">✕</button>
+      </div>
+
+      <div id="reviewsList" class="p-6 space-y-3 border-b border-slate-100 dark:border-slate-800"></div>
+
+      <form id="reviewForm" class="p-6 space-y-3">
+        <p class="text-xs font-bold text-ink-700 dark:text-slate-300">Deja tu valoración</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <input type="text" id="reviewAuthor" required placeholder="Tu nombre (Ej: Mariana R.)"
+            class="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700/80 text-sm" />
+          <select id="reviewRating"
+            class="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700/80 text-sm font-semibold">
+            <option value="5">★★★★★ (5/5)</option>
+            <option value="4">★★★★☆ (4/5)</option>
+            <option value="3">★★★☆☆ (3/5)</option>
+            <option value="2">★★☆☆☆ (2/5)</option>
+            <option value="1">★☆☆☆☆ (1/5)</option>
+          </select>
+        </div>
+        <textarea id="reviewComment" rows="3" required maxlength="240" placeholder="¿Cómo fue el servicio, puntualidad y trato?"
+          class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700/80 text-sm resize-none"></textarea>
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" onclick="closeReviewsModal()" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Cerrar</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold">Publicar reseña</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Publicar Servicio -->
+  <div id="publishModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-xl w-full max-h-[92vh] overflow-y-auto shadow-2xl">
+      <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <div>
+          <h3 class="font-display text-lg font-extrabold text-ink-900 dark:text-white">Publicar tu servicio</h3>
+          <p class="text-xs text-ink-500 dark:text-slate-400">Incluye 7 días de prueba visible. Un Gmail y una cédula por cuenta.</p>
+        </div>
+        <button type="button" onclick="closePublishModal()" class="text-ink-400 hover:text-ink-900 dark:hover:text-white font-bold text-lg px-2">✕</button>
+      </div>
+
+      <form id="publishForm" class="p-6 space-y-4">
+        <div>
+          <label for="bizName" class="block text-xs font-bold text-ink-700 dark:text-slate-300 mb-1.5">Nombre del negocio o técnico *</label>
+          <input type="text" id="bizName" required placeholder="Ej: Técnico Carlos - PC y Redes"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700/80 text-sm font-medium focus:outline-none focus:border-brand-600" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="bizEmail" class="block text-xs font-bold text-ink-700 dark:text-slate-300 mb-1.5">Correo Gmail *</label>
+            <input type="email" id="bizEmail" required placeholder="Ej: tecnico@gmail.com"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700/80 text-sm font-medium focus:outline-none focus:border-brand-600" />
+          </div>
+          <div>
+            <label for="bizIdNumber" class="block text-xs font-bold text-ink-700 dark:text-slate-300 mb-1.5">Cédula de identidad *</label>
+            <input type="text" id="bizIdNumber" required placeholder="Ej: V-12345678"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700/80 text-sm font-medium focus:outline-none focus:border-brand-600" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="bizCategory" class="block text-xs font-bold text-ink-700 dark:text-slate-300 mb-1.5">Categoría *</label>
+            <select id="bizCategory" required
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700/80 text-sm font-semibold focus:outline-none focus:border-brand-600"></select>
+          </div>
+          <div>
+            <label for="bizPrice" class="block text-xs font-bold text-ink-700 dark:text-slate-300 mb-1.5">Precio referencial *</label>
+            <input type="text" id="bizPrice" required placeholder="Ej: Desde $15"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700/80 text-sm font-medium focus:outline-none focus:border-brand-600" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="bizState" class="block text-xs font-bold text-ink-700 dark:text-slate-300 mb-1.5">Estado *</label>
+            <select id="bizState" required
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700/80 text-sm font-semibold focus:outline-none focus:border-brand-600"></select>
+          </div>
+          <div>
+            <label for="bizParish" class="block text-xs font-bold text-ink-700 dark:text-slate-300 mb-1.5">Parroquia *</label>
+            <select id="bizParish" required
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700/80 text-sm font-semibold focus:outline-none focus:border-brand-600"></select>
+          </div>
+        </div>
+
+        <div>
+          <label for="bizWhatsapp" class="block text-xs font-bold text-ink-700 dark:text-slate-300 mb-1.5">WhatsApp (con código de país) *</label>
+          <input type="text" id="bizWhatsapp" required placeholder="Ej: 584121234567"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700/80 text-sm font-medium focus:outline-none focus:border-brand-600" />
+        </div>
+
+        <div>
+          <label for="bizDesc" class="block text-xs font-bold text-ink-700 dark:text-slate-300 mb-1.5">Descripción corta del servicio *</label>
+          <textarea id="bizDesc" rows="3" required maxlength="180" placeholder="Cuéntanos qué resuelves, horarios y si atiendes a domicilio..."
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700/80 text-sm font-medium focus:outline-none focus:border-brand-600 resize-none"></textarea>
+        </div>
+
+        <p id="publishError" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 rounded-xl px-3.5 py-2.5"></p>
+
+        <div class="pt-2 flex items-center justify-end gap-3">
+          <button type="button" onclick="closePublishModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold">Cancelar</button>
+          <button type="submit" id="submitPublishBtn" class="px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold shadow-brand-glow">
+            Enviar solicitud
+          </button>
+        </div>
+      </form>
+
+      <div id="publishSuccess" class="hidden p-8 text-center">
+        <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 font-extrabold text-xl flex items-center justify-center mx-auto mb-3">✓</div>
+        <h4 class="font-display text-lg font-extrabold text-ink-900 dark:text-white">¡Solicitud enviada!</h4>
+        <p class="text-sm text-ink-500 dark:text-slate-400 mt-1">Quedó registrada con tu Gmail y cédula. Al aprobarla en el panel admin, aparecerá en las búsquedas por 7 días de prueba.</p>
+        <button type="button" onclick="closePublishModal()" class="mt-5 px-5 py-2.5 rounded-xl bg-brand-600 text-white text-sm font-bold">Listo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Membresías y Pagos -->
+  <div id="paymentModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-xl w-full max-h-[92vh] overflow-y-auto shadow-2xl">
+      <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <div>
+          <h3 class="font-display text-lg font-extrabold text-ink-900 dark:text-white">Membresías y Reporte de Pago</h3>
+          <p class="text-xs text-ink-500 dark:text-slate-400">Renueva tu perfil tras los 7 días de prueba.</p>
+        </div>
+        <button type="button" onclick="closePaymentModal()" class="text-ink-400 hover:text-ink-900 dark:hover:text-white font-bold text-lg px-2">✕</button>
+      </div>
+
+      <div id="paymentMethodsBox" class="px-6 pt-5 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs"></div>
+
+      <form id="paymentForm" class="p-6 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700/80 cursor-pointer flex items-start gap-2.5">
+            <input type="radio" name="planType" value="Plan Pro ($5/mes)" checked class="mt-0.5" />
+            <div>
+              <p class="font-bold text-sm">Plan Pro — $5/mes</p>
+              <p class="text-xs text-ink-500 dark:text-slate-400">Presencia en búsquedas sin etiqueta de plan.</p>
+            </div>
+          </label>
+          <label class="p-3.5 rounded-xl border border-amber-300 dark:border-amber-700/80 cursor-pointer flex items-start gap-2.5 bg-amber-50/40 dark:bg-amber-950/25">
+            <input type="radio" name="planType" value="Plan Top ($12/mes)" class="mt-0.5" />
+            <div>
+              <p class="font-bold text-sm">Plan Top — $12/mes</p>
+              <p class="text-xs text-ink-500 dark:text-slate-400">Diseño exclusivo, Recomendado y prioridad.</p>
+            </div>
+          </label>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="payBiz" class="block text-xs font-bold mb-1">Nombre del negocio *</label>
+            <input type="text" id="payBiz" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700/80 text-sm" />
+          </div>
+          <div>
+            <label for="payEmail" class="block text-xs font-bold mb-1">Correo Gmail registrado</label>
+            <input type="email" id="payEmail" placeholder="tecnico@gmail.com" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700/80 text-sm" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="payMethod" class="block text-xs font-bold mb-1">Método de pago *</label>
+            <select id="payMethod" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700/80 text-sm font-semibold">
+              <option>Pago Móvil (Bs.)</option>
+              <option>Zinli</option>
+              <option>Wally</option>
+            </select>
+          </div>
+          <div>
+            <label for="payRef" class="block text-xs font-bold mb-1">Referencia / Hash *</label>
+            <input type="text" id="payRef" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700/80 text-sm" />
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-3 pt-2">
+          <button type="button" onclick="closePaymentModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold">Cerrar</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-brand-600 text-white text-sm font-bold">Reportar pago</button>
+        </div>
+      </form>
+
+      <div id="paymentSuccess" class="hidden p-8 text-center">
+        <h4 class="font-display text-lg font-extrabold">¡Pago reportado!</h4>
+        <p class="text-sm text-ink-500 dark:text-slate-400 mt-1">Lo revisaremos en el panel admin para activar tu membresía.</p>
+        <button type="button" onclick="closePaymentModal()" class="mt-4 px-5 py-2.5 rounded-xl bg-brand-600 text-white text-sm font-bold">Listo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Panel Admin Secreto -->
+  <div id="adminModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-4xl w-full max-h-[92vh] overflow-y-auto shadow-2xl">
+      <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <div>
+          <h3 class="font-display text-lg font-extrabold text-ink-900 dark:text-white">Panel de Administración</h3>
+          <p class="text-xs text-ink-500 dark:text-slate-400">Aprueba solicitudes, asigna Top/Pro, quita de búsqueda o elimina.</p>
+        </div>
+        <button type="button" onclick="closeAdminModal()" class="text-ink-400 hover:text-ink-900 dark:hover:text-white font-bold text-lg px-2">✕</button>
+      </div>
+
+      <div id="adminPinGate" class="p-6 space-y-4">
+        <p class="text-sm text-ink-600 dark:text-slate-300">Ingresa el PIN de administrador para desbloquear el panel.</p>
+        <div class="flex gap-3 max-w-sm">
+          <input id="adminPinInput" type="password" placeholder="PIN de admin"
+            class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700/80 text-sm font-semibold" />
+          <button type="button" onclick="verifyAdminPin()" class="px-5 py-2.5 rounded-xl bg-brand-600 text-white text-sm font-bold">Entrar</button>
+        </div>
+        <p id="adminPinError" class="hidden text-xs font-semibold text-rose-600">PIN incorrecto.</p>
+      </div>
+
+      <div id="adminPanelBody" class="hidden p-6 space-y-6">
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="switchAdminTab('solicitudes')" id="tabSolicitudes" class="px-4 py-2 rounded-xl bg-brand-600 text-white text-xs font-bold">Solicitudes</button>
+          <button type="button" onclick="switchAdminTab('servicios')" id="tabServicios" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Servicios aceptados</button>
+          <button type="button" onclick="switchAdminTab('pagos')" id="tabPagos" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Pagos</button>
+        </div>
+
+        <p id="adminFeedback" class="hidden text-xs font-semibold px-3.5 py-2.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200"></p>
+
+        <div id="adminContent" class="space-y-3"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // CONFIGURACIÓN DE SUPABASE
+    // =========================================================================
+    const SUPABASE_URL = 'https://crjafqmpkxkbfkiiusas.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_Z2AZ7my_jYVRg3Xp-59IaA_k6K0pl7o';
+    const ADMIN_PIN = 'Y34810319y.';
+    const TRIAL_DAYS = 7;
+
+    let supabaseClient = null;
+    try {
+      if (window.supabase && typeof window.supabase.createClient === 'function') {
+        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      }
+    } catch (err) {
+      console.warn('Supabase init warning:', err);
+    }
+
+    const PAYMENT_CONFIG = {
+      pagoMovil: { label: 'Pago Móvil', detail: 'Banco de Venezuela • 0414-2265798 • V-18910985' },
+      zinli: { label: 'Zinli', detail: 'yovanym520@gmail.com' },
+      wally: { label: 'Wally', detail: 'Cuenta: @resuelvepro' }
+    };
+
+    const CATEGORIES = [
+      { id: 'all', label: 'Todos' },
+      { id: 'aire', label: 'Aires Acondicionados' },
+      { id: 'plomeria', label: 'Plomería' },
+      { id: 'electricidad', label: 'Electricidad' },
+      { id: 'pc', label: 'PC y Redes' },
+      { id: 'cerrajeria', label: 'Cerrajería' },
+      { id: 'hogar', label: 'Hogar y Limpieza' }
+    ];
+
+    const VENEZUELA_UBICACIONES = {
+      'Distrito Capital': ['23 de Enero', 'Altagracia', 'Antímano', 'Caricuao', 'Catedral', 'Coche', 'El Junquito', 'El Paraíso', 'El Recreo', 'El Valle', 'La Candelaria', 'La Pastora', 'La Vega', 'Macarao', 'San Agustín', 'San Bernardino', 'San José', 'San Juan', 'San Pedro', 'Santa Rosalía', 'Sucre'],
+      'Miranda': ['Baruta', 'Chacao', 'El Hatillo', 'Guarenas', 'Guatire', 'Los Teques', 'Petare', 'Santa Teresa del Tuy'],
+      'Zulia': ['Chiquinquirá', 'Coquivacoa', 'Juana de Ávila', 'Olegario Villalobos', 'San Francisco', 'Santa Lucía'],
+      'Carabobo': ['Naguanagua', 'San José', 'Rafael Urdaneta', 'Miguel Peña', 'Puerto Cabello'],
+      'Lara': ['Catedral', 'Concepción', 'Juan de Villegas', 'Santa Rosa', 'Cabudare'],
+      'Aragua': ['Las Delicias', 'Madre María de San José', 'Turmero', 'Maracay Centro'],
+      'Anzoátegui': ['Barcelona', 'Puerto La Cruz', 'Lechería', 'El Tigre'],
+      'Táchira': ['San Cristóbal', 'Táriba', 'Rubio'],
+      'Mérida': ['El Llano', 'Milla', 'Spinetti Dini', 'Ejido'],
+      'Bolívar': ['Cachamay', 'Universidad', 'Vista Hermosa', 'Ciudad Bolívar'],
+      'Nueva Esparta': ['Porlamar', 'Pampatar', 'La Asunción'],
+      'Amazonas': ['Fernando Girón Tovar', 'Luis Alberto Gómez'],
+      'Apure': ['San Fernando', 'Biruaca'],
+      'Barinas': ['Barinas', 'Alto Barinas'],
+      'Cojedes': ['San Carlos', 'Tinaquillo'],
+      'Delta Amacuro': ['Tucupita', 'San José'],
+      'Falcón': ['Santa Ana de Coro', 'Punto Fijo'],
+      'Guárico': ['San Juan de los Morros', 'Calabozo'],
+      'La Guaira': ['Catia La Mar', 'Maiquetía', 'La Guaira'],
+      'Monagas': ['Maturín', 'San Simón'],
+      'Portuguesa': ['Guanare', 'Acarigua'],
+      'Sucre': ['Cumaná', 'Carúpano'],
+      'Trujillo': ['Trujillo', 'Valera'],
+      'Yaracuy': ['San Felipe', 'Yaritagua']
+    };
+
+    const MOCK_SERVICES = [
+      {
+        id: 'mock-1',
+        name: 'ClimaAndes Caracas',
+        category: 'aire',
+        estado_venezuela: 'Distrito Capital',
+        parroquia: 'Caricuao',
+        description: 'Mantenimiento preventivo, carga de gas y reparación de splits a domicilio.',
+        price: 'Desde $20',
+        whatsapp: '584120000001',
+        plan_tier: 'top',
+        estado: 'activo'
+      },
+      {
+        id: 'mock-2',
+        name: 'Plomería Express Tuy',
+        category: 'plomeria',
+        estado_venezuela: 'Miranda',
+        parroquia: 'Petare',
+        description: 'Destape de tuberías, cambio de llaves y filtraciones urgentes.',
+        price: 'Desde $15',
+        whatsapp: '584140000002',
+        plan_tier: 'pro',
+        estado: 'activo'
+      },
+      {
+        id: 'mock-3',
+        name: 'FríoTotal El Valle',
+        category: 'aire',
+        estado_venezuela: 'Distrito Capital',
+        parroquia: 'El Valle',
+        description: 'Instalación de aires, diagnóstico eléctrico y limpieza profunda.',
+        price: 'Desde $18',
+        whatsapp: '584160000003',
+        plan_tier: 'pro',
+        estado: 'activo'
+      }
+    ];
+
+    const state = {
+      query: '',
+      category: 'all',
+      estado: '',
+      parroquia: '',
+      adminTab: 'solicitudes',
+      adminUnlocked: false
+    };
+
+    let DB_SERVICES = [];
+    let LOCAL_REQUESTS = JSON.parse(localStorage.getItem('rp_solicitudes') || '[]');
+    let LOCAL_PAYMENTS = JSON.parse(localStorage.getItem('rp_pagos') || '[]');
+    let REGISTERED_IDENTITIES = JSON.parse(localStorage.getItem('rp_identidades') || '[]');
+    let HIDDEN_MOCK_IDS = JSON.parse(localStorage.getItem('rp_hidden_mocks') || '[]');
+    let MOCK_TIER_OVERRIDES = JSON.parse(localStorage.getItem('rp_mock_tiers') || '{}');
+    let REVIEWS_BY_SERVICE = JSON.parse(localStorage.getItem('rp_reviews') || JSON.stringify({
+      'mock-1': [
+        { author: 'Carlos M.', rating: 5, comment: 'Llegó rápido a Caricuao y dejó el split enfriando perfecto.', date: 'Hace 2 días' }
+      ],
+      'mock-2': [
+        { author: 'Andrea G.', rating: 4, comment: 'Buen precio y resolvió la filtración el mismo día.', date: 'Hace 5 días' }
+      ]
+    }));
+    let activeReviewServiceId = null;
+
+    function saveLocal() {
+      localStorage.setItem('rp_solicitudes', JSON.stringify(LOCAL_REQUESTS));
+      localStorage.setItem('rp_pagos', JSON.stringify(LOCAL_PAYMENTS));
+      localStorage.setItem('rp_identidades', JSON.stringify(REGISTERED_IDENTITIES));
+      localStorage.setItem('rp_hidden_mocks', JSON.stringify(HIDDEN_MOCK_IDS));
+      localStorage.setItem('rp_mock_tiers', JSON.stringify(MOCK_TIER_OVERRIDES));
+      localStorage.setItem('rp_reviews', JSON.stringify(REVIEWS_BY_SERVICE));
+    }
+
+    function normalizeEmail(email) {
+      return (email || '').trim().toLowerCase();
+    }
+
+    function normalizeCedula(cedula) {
+      return (cedula || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    }
+
+    function applyTheme(theme) {
+      const root = document.documentElement;
+      const btn = document.getElementById('themeToggle');
+      if (theme === 'dark') {
+        root.classList.add('dark');
+        if (btn) btn.textContent = 'Claro';
+      } else {
+        root.classList.remove('dark');
+        if (btn) btn.textContent = 'Oscuro';
+      }
+    }
+
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.contains('dark');
+      const next = isDark ? 'light' : 'dark';
+      localStorage.setItem('rp_theme', next);
+      applyTheme(next);
+    }
+
+    function populateLocations() {
+      const stateFilter = document.getElementById('stateFilter');
+      const parishFilter = document.getElementById('parishFilter');
+      const bizState = document.getElementById('bizState');
+      const bizParish = document.getElementById('bizParish');
+
+      const states = Object.keys(VENEZUELA_UBICACIONES);
+      stateFilter.innerHTML = '<option value="">Selecciona un estado</option>' +
+        states.map(s => `<option value="${s}">${s}</option>`).join('');
+
+      bizState.innerHTML = '<option value="">Selecciona un estado</option>' +
+        states.map(s => `<option value="${s}">${s}</option>`).join('');
+
+      const syncParishes = (stateSelect, parishSelect, placeholder) => {
+        const selected = stateSelect.value;
+        const list = VENEZUELA_UBICACIONES[selected] || [];
+        parishSelect.innerHTML = `<option value="">${placeholder}</option>` +
+          list.map(p => `<option value="${p}">${p}</option>`).join('');
+      };
+
+      stateFilter.addEventListener('change', () => {
+        state.estado = stateFilter.value;
+        state.parroquia = '';
+        syncParishes(stateFilter, parishFilter, 'Selecciona una parroquia');
+        renderServices();
+      });
+
+      parishFilter.addEventListener('change', () => {
+        state.parroquia = parishFilter.value;
+        renderServices();
+      });
+
+      bizState.addEventListener('change', () => {
+        syncParishes(bizState, bizParish, 'Selecciona una parroquia');
+      });
+
+      const bizCategory = document.getElementById('bizCategory');
+      bizCategory.innerHTML = CATEGORIES
+        .filter(c => c.id !== 'all')
+        .map(c => `<option value="${c.id}">${c.label}</option>`)
+        .join('');
+    }
+
+    function renderPills() {
+      const wrap = document.getElementById('categoryPills');
+      wrap.innerHTML = CATEGORIES.map(cat => {
+        const active = state.category === cat.id;
+        return `
+          <button type="button" onclick="selectCategory('${cat.id}')"
+            class="px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-colors ${
+              active
+                ? 'bg-brand-600 text-white'
+                : 'bg-slate-100 dark:bg-slate-900 dark:border dark:border-slate-800 text-ink-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800'
+            }">
+            ${cat.label}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectCategory(id) {
+      state.category = id;
+      renderPills();
+      renderServices();
+    }
+
+    function resetFilters() {
+      state.query = '';
+      state.category = 'all';
+      state.estado = '';
+      state.parroquia = '';
+      document.getElementById('searchInput').value = '';
+      document.getElementById('stateFilter').value = '';
+      document.getElementById('parishFilter').innerHTML = '<option value="">Selecciona una parroquia</option>';
+      renderPills();
+      renderServices();
+    }
+
+    function isServiceVisible(item) {
+      if (item.estado === 'pausado' || item.estado === 'vencido') return false;
+      if (item.estado === 'prueba_7_dias' && item.vence_prueba_en) {
+        if (new Date(item.vence_prueba_en).getTime() <= Date.now()) return false;
+      }
+      return true;
+    }
+
+    function getPlanTier(item) {
+      if (MOCK_TIER_OVERRIDES[item.id]) return MOCK_TIER_OVERRIDES[item.id];
+      if (item.plan_tier === 'top' || item.featured) return 'top';
+      if (item.plan_tier === 'pro' || item.verified) return 'pro';
+      return 'base';
+    }
+
+    function getServiceRatingStats(serviceId) {
+      const list = REVIEWS_BY_SERVICE[serviceId] || [];
+      if (!list.length) return { avg: null, count: 0 };
+      const sum = list.reduce((acc, r) => acc + Number(r.rating || 0), 0);
+      return { avg: (sum / list.length).toFixed(1), count: list.length };
+    }
+
+    function getRankingScore(item) {
+      const tier = getPlanTier(item);
+      const stats = getServiceRatingStats(item.id);
+      const avg = stats.avg ? Number(stats.avg) : 4.0;
+      const tierWeight = tier === 'top' ? 1000 : tier === 'pro' ? 300 : 50;
+      const categoryBoost = state.category !== 'all' && item.category === state.category && tier === 'top' ? 250 : 0;
+      return tierWeight + categoryBoost + avg * 10 + Math.min(stats.count, 20);
+    }
+
+    function renderServices() {
+      const grid = document.getElementById('servicesGrid');
+      const empty = document.getElementById('emptyState');
+      const countEl = document.getElementById('resultsCount');
+
+      const baseMocks = MOCK_SERVICES.filter(m => !HIDDEN_MOCK_IDS.includes(m.id));
+      const combined = [...DB_SERVICES, ...baseMocks];
+
+      const filtered = combined
+        .filter(isServiceVisible)
+        .filter(item => {
+          if (state.category !== 'all' && item.category !== state.category) return false;
+          if (state.estado && item.estado_venezuela !== state.estado) return false;
+          if (state.parroquia && item.parroquia !== state.parroquia) return false;
+          if (state.query) {
+            const q = state.query.toLowerCase();
+            const hay = `${item.name} ${item.description} ${item.estado_venezuela} ${item.parroquia}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        })
+        .sort((a, b) => getRankingScore(b) - getRankingScore(a));
+
+      countEl.textContent = `${filtered.length} servicio(s) encontrado(s)`;
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      grid.innerHTML = filtered.map(item => {
+        const tier = getPlanTier(item);
+        const isTop = tier === 'top';
+        const initials = (item.name || 'RP').trim().slice(0, 2).toUpperCase();
+        const waText = encodeURIComponent(`Hola ${item.name}, vi tu servicio en ResuelvePro (${item.parroquia}, ${item.estado_venezuela}).`);
+        const stats = getServiceRatingStats(item.id);
+        const ratingLabel = stats.count ? `★ ${stats.avg} (${stats.count})` : '☆ Valorar';
+
+        const cardClasses = isTop
+          ? 'relative surface-top bg-gradient-to-br from-amber-50/95 via-white to-indigo-50/75 rounded-2xl border-2 border-amber-400/90 p-5 shadow-card-hover transition-all flex flex-col justify-between'
+          : 'relative surface-card bg-white rounded-2xl border border-slate-200/80 p-5 shadow-card hover:shadow-card-hover transition-all flex flex-col justify-between';
+
+        const avatarClasses = isTop
+          ? 'w-11 h-11 rounded-xl bg-gradient-to-br from-amber-500 to-indigo-600 text-white font-display font-extrabold flex items-center justify-center shadow-md ring-1 ring-amber-300/40'
+          : 'w-11 h-11 rounded-xl bg-brand-50 dark:bg-brand-950/90 text-brand-700 dark:text-brand-200 border border-brand-100 dark:border-brand-800/60 font-display font-extrabold flex items-center justify-center';
+
+        return `
+          <article class="${cardClasses}">
+            <div>
+              ${isTop ? `
+                <div class="mb-3 flex items-center justify-between gap-2">
+                  <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wide bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-sm">
+                    ★ Recomendado
+                  </span>
+                  <span class="text-[11px] font-bold text-amber-700 dark:text-amber-300">Prioridad en búsquedas</span>
+                </div>
+              ` : ''}
+
+              <div class="flex items-start justify-between gap-3">
+                <div class="flex items-center gap-3">
+                  <div class="${avatarClasses}">${initials}</div>
+                  <div>
+                    <h3 class="font-display font-bold text-base text-ink-900 dark:text-white leading-snug">${item.name}</h3>
+                    <p class="text-xs text-ink-500 dark:text-slate-400">${item.parroquia}, ${item.estado_venezuela}</p>
+                  </div>
+                </div>
+                <button type="button" onclick="openReviewsModal('${item.id}')"
+                  class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800/90 border border-transparent dark:border-slate-700/70 text-amber-600 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/40 transition-colors shrink-0">
+                  ${ratingLabel}
+                </button>
+              </div>
+
+              <p class="mt-3.5 text-sm text-ink-700 dark:text-slate-300 leading-relaxed">${item.description}</p>
+            </div>
+
+            <div class="mt-5 pt-4 border-t ${isTop ? 'border-amber-200/80 dark:border-amber-700/40' : 'border-slate-100 dark:border-slate-800'} flex items-center justify-between gap-3">
+              <div>
+                <p class="text-[11px] text-ink-400">Referencia</p>
+                <p class="font-display font-extrabold text-sm text-ink-900 dark:text-white">${item.price}</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="openReviewsModal('${item.id}')"
+                  class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700/80 text-xs font-bold text-ink-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+                  Reseñas
+                </button>
+                <a href="https://wa.me/${item.whatsapp}?text=${waText}" target="_blank" rel="noopener"
+                  class="px-4 py-2 rounded-xl ${isTop ? 'bg-amber-600 hover:bg-amber-700' : 'bg-emerald-600 hover:bg-emerald-700'} text-white text-xs font-bold transition-colors">
+                  WhatsApp
+                </a>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function findServiceById(id) {
+      return [...DB_SERVICES, ...MOCK_SERVICES].find(s => String(s.id) === String(id)) || null;
+    }
+
+    function openReviewsModal(serviceId) {
+      const srv = findServiceById(serviceId);
+      if (!srv) return;
+      activeReviewServiceId = serviceId;
+      document.getElementById('reviewsTitle').textContent = `Reseñas — ${srv.name}`;
+      document.getElementById('reviewsSubtitle').textContent = `${srv.parroquia}, ${srv.estado_venezuela}`;
+      document.getElementById('reviewForm').reset();
+      renderReviewsList();
+      const m = document.getElementById('reviewsModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeReviewsModal() {
+      const m = document.getElementById('reviewsModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+      activeReviewServiceId = null;
+    }
+
+    function renderReviewsList() {
+      const box = document.getElementById('reviewsList');
+      const list = REVIEWS_BY_SERVICE[activeReviewServiceId] || [];
+      if (!list.length) {
+        box.innerHTML = '<p class="text-xs text-ink-500 dark:text-slate-400">Aún no hay reseñas. Sé el primero en valorar este servicio.</p>';
+        return;
+      }
+      box.innerHTML = list.map(r => {
+        const stars = '★'.repeat(Number(r.rating || 5)) + '☆'.repeat(Math.max(0, 5 - Number(r.rating || 5)));
+        return `
+          <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/70 dark:border-slate-800">
+            <div class="flex items-center justify-between gap-2">
+              <p class="text-xs font-bold text-ink-900 dark:text-white">${r.author}</p>
+              <span class="text-xs font-bold text-amber-500">${stars}</span>
+            </div>
+            <p class="text-xs text-ink-700 dark:text-slate-300 mt-1.5 leading-relaxed">${r.comment}</p>
+            <p class="text-[10px] text-ink-400 mt-1">${r.date || 'Hoy'}</p>
+          </div>
+        `;
+      }).join('');
+    }
+
+    document.getElementById('reviewForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!activeReviewServiceId) return;
+      const author = document.getElementById('reviewAuthor').value.trim();
+      const rating = Number(document.getElementById('reviewRating').value || 5);
+      const comment = document.getElementById('reviewComment').value.trim();
+      if (!author || !comment) return;
+
+      if (!REVIEWS_BY_SERVICE[activeReviewServiceId]) {
+        REVIEWS_BY_SERVICE[activeReviewServiceId] = [];
+      }
+      REVIEWS_BY_SERVICE[activeReviewServiceId].unshift({
+        author,
+        rating,
+        comment,
+        date: 'Hoy'
+      });
+      saveLocal();
+      renderReviewsList();
+      renderServices();
+      document.getElementById('reviewForm').reset();
+    });
+
+    async function loadServiciosFromSupabase() {
+      const badge = document.getElementById('dbStatusBadge');
+      if (!supabaseClient) return;
+      try {
+        const { data, error } = await supabaseClient
+          .from('servicios')
+          .select('*')
+          .order('destacado', { ascending: false })
+          .order('created_at', { ascending: false });
+
+        if (error) {
+          console.warn('Supabase servicios error:', error.message);
+          return;
+        }
+
+        DB_SERVICES = (data || []).map(row => ({
+          id: row.id,
+          name: row.nombre_negocio,
+          category: row.categoria,
+          estado_venezuela: row.estado_venezuela,
+          parroquia: row.parroquia,
+          description: row.descripcion,
+          price: row.precio_referencial,
+          whatsapp: (row.whatsapp || '').replace(/\D/g, ''),
+          plan_tier: row.destacado ? 'top' : (row.verificado ? 'pro' : 'base'),
+          verified: Boolean(row.verificado),
+          featured: Boolean(row.destacado),
+          estado: row.estado || 'prueba_7_dias',
+          vence_prueba_en: row.vence_prueba_en,
+          correo_gmail: row.correo_gmail,
+          cedula: row.cedula
+        }));
+
+        if (badge) badge.textContent = 'Supabase conectado';
+        renderServices();
+      } catch (err) {
+        console.warn('Supabase network error:', err);
+      }
+    }
+
+    // Publicar
+    function openPublishModal() {
+      document.getElementById('publishForm').reset();
+      document.getElementById('publishForm').classList.remove('hidden');
+      document.getElementById('publishSuccess').classList.add('hidden');
+      document.getElementById('publishError').classList.add('hidden');
+      const m = document.getElementById('publishModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closePublishModal() {
+      const m = document.getElementById('publishModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    document.getElementById('publishForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('publishError');
+      errEl.classList.add('hidden');
+
+      const emailNorm = normalizeEmail(document.getElementById('bizEmail').value);
+      const cedulaNorm = normalizeCedula(document.getElementById('bizIdNumber').value);
+
+      if (!emailNorm.endsWith('@gmail.com')) {
+        errEl.textContent = 'Debes usar un correo Gmail válido (@gmail.com).';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      if (REGISTERED_IDENTITIES.some(x => x.email === emailNorm || x.cedula === cedulaNorm)) {
+        errEl.textContent = 'Este Gmail o cédula ya está registrado. No se permiten cuentas duplicadas.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      const btn = document.getElementById('submitPublishBtn');
+      btn.disabled = true;
+      btn.textContent = 'Enviando...';
+
+      const trialEndsAt = new Date(Date.now() + TRIAL_DAYS * 86400000).toISOString();
+      const payload = {
+        nombre_negocio: document.getElementById('bizName').value.trim(),
+        correo_gmail: emailNorm,
+        cedula: cedulaNorm,
+        categoria: document.getElementById('bizCategory').value,
+        estado_venezuela: document.getElementById('bizState').value,
+        parroquia: document.getElementById('bizParish').value,
+        whatsapp: document.getElementById('bizWhatsapp').value.trim(),
+        precio_referencial: document.getElementById('bizPrice').value.trim(),
+        descripcion: document.getElementById('bizDesc').value.trim(),
+        estado: 'pendiente',
+        vence_prueba_en: trialEndsAt
+      };
+
+      if (supabaseClient) {
+        try {
+          const { error } = await supabaseClient.from('solicitudes').insert([payload]);
+          if (error && error.code === '23505') {
+            errEl.textContent = 'Este Gmail o cédula ya existe en Supabase.';
+            errEl.classList.remove('hidden');
+            btn.disabled = false;
+            btn.textContent = 'Enviar solicitud';
+            return;
+          }
+        } catch (err) {
+          console.warn('Insert solicitud error:', err);
+        }
+      }
+
+      REGISTERED_IDENTITIES.push({ email: emailNorm, cedula: cedulaNorm });
+      LOCAL_REQUESTS.unshift({ id: 'req_' + Date.now(), ...payload });
+      saveLocal();
+
+      btn.disabled = false;
+      btn.textContent = 'Enviar solicitud';
+      document.getElementById('publishForm').classList.add('hidden');
+      document.getElementById('publishSuccess').classList.remove('hidden');
+    });
+
+    // Pagos
+    function renderPaymentConfig() {
+      const box = document.getElementById('paymentMethodsBox');
+      box.innerHTML = Object.values(PAYMENT_CONFIG).map(m => `
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800">
+          <p class="font-bold text-ink-900 dark:text-white">${m.label}</p>
+          <p class="text-ink-500 dark:text-slate-400 mt-0.5">${m.detail}</p>
+        </div>
+      `).join('');
+    }
+
+    function openPaymentModal() {
+      document.getElementById('paymentForm').reset();
+      document.getElementById('paymentForm').classList.remove('hidden');
+      document.getElementById('paymentSuccess').classList.add('hidden');
+      const m = document.getElementById('paymentModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closePaymentModal() {
+      const m = document.getElementById('paymentModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    document.getElementById('paymentForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const pago = {
+        id: 'pay_' + Date.now(),
+        negocio: document.getElementById('payBiz').value.trim(),
+        correo_gmail: normalizeEmail(document.getElementById('payEmail').value),
+        plan: document.querySelector('input[name="planType"]:checked').value,
+        metodo: document.getElementById('payMethod').value,
+        referencia: document.getElementById('payRef').value.trim(),
+        estado: 'pendiente'
+      };
+
+      if (supabaseClient) {
+        try {
+          await supabaseClient.from('pagos').insert([pago]);
+        } catch (err) {
+          console.warn('Pago insert warning:', err);
+        }
+      }
+
+      LOCAL_PAYMENTS.unshift(pago);
+      saveLocal();
+      document.getElementById('paymentForm').classList.add('hidden');
+      document.getElementById('paymentSuccess').classList.remove('hidden');
+    });
+
+    // Panel Admin Secreto
+    function openAdminGate() {
+      const m = document.getElementById('adminModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+
+      const gate = document.getElementById('adminPinGate');
+      const body = document.getElementById('adminPanelBody');
+      const pinInput = document.getElementById('adminPinInput');
+      const pinErr = document.getElementById('adminPinError');
+
+      pinErr.classList.add('hidden');
+      pinInput.value = '';
+
+      if (state.adminUnlocked) {
+        gate.classList.add('hidden');
+        body.classList.remove('hidden');
+        switchAdminTab(state.adminTab);
+      } else {
+        gate.classList.remove('hidden');
+        body.classList.add('hidden');
+        setTimeout(() => pinInput.focus(), 50);
+      }
+    }
+
+    function verifyAdminPin() {
+      const val = (document.getElementById('adminPinInput').value || '').trim();
+      const pinErr = document.getElementById('adminPinError');
+      if (val !== ADMIN_PIN) {
+        pinErr.classList.remove('hidden');
+        return;
+      }
+      state.adminUnlocked = true;
+      pinErr.classList.add('hidden');
+      document.getElementById('adminPinGate').classList.add('hidden');
+      document.getElementById('adminPanelBody').classList.remove('hidden');
+      switchAdminTab(state.adminTab);
+    }
+
+    function closeAdminModal() {
+      const m = document.getElementById('adminModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function setAdminFeedback(msg) {
+      const el = document.getElementById('adminFeedback');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+    }
+
+    function switchAdminTab(tab) {
+      state.adminTab = tab;
+      ['solicitudes', 'servicios', 'pagos'].forEach(t => {
+        const el = document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1));
+        if (!el) return;
+        el.className = t === tab
+          ? 'px-4 py-2 rounded-xl bg-brand-600 text-white text-xs font-bold'
+          : 'px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold';
+      });
+      renderAdminContent();
+    }
+
+    async function approveSolicitud(id) {
+      const req = LOCAL_REQUESTS.find(r => r.id === id);
+      if (!req) return;
+      req.estado = 'aprobada';
+
+      const newService = {
+        id: 'srv_' + Date.now(),
+        name: req.nombre_negocio,
+        category: req.categoria,
+        estado_venezuela: req.estado_venezuela,
+        parroquia: req.parroquia,
+        description: req.descripcion,
+        price: req.precio_referencial,
+        whatsapp: (req.whatsapp || '').replace(/\D/g, ''),
+        plan_tier: 'base',
+        verified: false,
+        featured: false,
+        estado: 'prueba_7_dias',
+        vence_prueba_en: req.vence_prueba_en || new Date(Date.now() + TRIAL_DAYS * 86400000).toISOString(),
+        correo_gmail: req.correo_gmail,
+        cedula: req.cedula
+      };
+
+      if (supabaseClient) {
+        try {
+          await supabaseClient.from('servicios').insert([{
+            nombre_negocio: newService.name,
+            correo_gmail: newService.correo_gmail,
+            cedula: newService.cedula,
+            categoria: newService.category,
+            estado_venezuela: newService.estado_venezuela,
+            parroquia: newService.parroquia,
+            descripcion: newService.description,
+            precio_referencial: newService.price,
+            whatsapp: newService.whatsapp,
+            estado: 'prueba_7_dias',
+            vence_prueba_en: newService.vence_prueba_en
+          }]);
+          await loadServiciosFromSupabase();
+        } catch (err) {
+          console.warn('Approve supabase error:', err);
+        }
+      }
+
+      DB_SERVICES.unshift(newService);
+      saveLocal();
+      renderServices();
+      renderAdminContent();
+      setAdminFeedback('Solicitud aprobada y publicada con 7 días de prueba.');
+    }
+
+    async function setServiceTier(id, tier, isMock) {
+      if (isMock) {
+        MOCK_TIER_OVERRIDES[id] = tier;
+        saveLocal();
+        renderServices();
+        renderAdminContent();
+        setAdminFeedback(`Nivel actualizado a ${tier.toUpperCase()}.`);
+        return;
+      }
+
+      const srv = DB_SERVICES.find(s => s.id === id);
+      if (!srv) return;
+      srv.plan_tier = tier;
+      srv.featured = tier === 'top';
+      srv.verified = tier === 'pro' || tier === 'top';
+
+      if (supabaseClient && typeof id === 'string' && !id.startsWith('srv_')) {
+        try {
+          await supabaseClient.from('servicios').update({
+            destacado: srv.featured,
+            verificado: srv.verified,
+            estado: 'activo'
+          }).eq('id', id);
+        } catch (err) {
+          console.warn('Tier update error:', err);
+        }
+      }
+
+      renderServices();
+      renderAdminContent();
+      setAdminFeedback(`Nivel actualizado a ${tier.toUpperCase()}.`);
+    }
+
+    async function toggleServiceVisibility(id, isMock) {
+      if (isMock) {
+        if (HIDDEN_MOCK_IDS.includes(id)) {
+          HIDDEN_MOCK_IDS = HIDDEN_MOCK_IDS.filter(x => x !== id);
+        } else {
+          HIDDEN_MOCK_IDS.push(id);
+        }
+        saveLocal();
+        renderServices();
+        renderAdminContent();
+        setAdminFeedback('Visibilidad actualizada en la búsqueda.');
+        return;
+      }
+
+      const srv = DB_SERVICES.find(s => s.id === id);
+      if (!srv) return;
+      const nextEstado = srv.estado === 'pausado' ? 'activo' : 'pausado';
+      srv.estado = nextEstado;
+
+      if (supabaseClient && typeof id === 'string' && !id.startsWith('srv_')) {
+        try {
+          await supabaseClient.from('servicios').update({ estado: nextEstado }).eq('id', id);
+        } catch (err) {
+          console.warn('Toggle estado error:', err);
+        }
+      }
+
+      renderServices();
+      renderAdminContent();
+      setAdminFeedback(nextEstado === 'pausado' ? 'Servicio quitado de la búsqueda.' : 'Servicio reactivado en la búsqueda.');
+    }
+
+    async function deleteService(id, isMock) {
+      if (isMock) {
+        if (!HIDDEN_MOCK_IDS.includes(id)) HIDDEN_MOCK_IDS.push(id);
+        saveLocal();
+        renderServices();
+        renderAdminContent();
+        setAdminFeedback('Servicio eliminado de la búsqueda.');
+        return;
+      }
+
+      DB_SERVICES = DB_SERVICES.filter(s => s.id !== id);
+      if (supabaseClient && typeof id === 'string' && !id.startsWith('srv_')) {
+        try {
+          await supabaseClient.from('servicios').delete().eq('id', id);
+        } catch (err) {
+          console.warn('Delete servicio error:', err);
+        }
+      }
+
+      renderServices();
+      renderAdminContent();
+      setAdminFeedback('Servicio aceptado eliminado.');
+    }
+
+    function renderAdminContent() {
+      const box = document.getElementById('adminContent');
+
+      if (state.adminTab === 'solicitudes') {
+        if (!LOCAL_REQUESTS.length) {
+          box.innerHTML = '<p class="text-sm text-ink-500">No hay solicitudes locales.</p>';
+          return;
+        }
+        box.innerHTML = LOCAL_REQUESTS.map(r => `
+          <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p class="font-bold text-sm">${r.nombre_negocio} <span class="text-xs text-ink-400">(${r.estado})</span></p>
+              <p class="text-xs text-ink-500">${r.correo_gmail} • ${r.cedula} • ${r.parroquia}, ${r.estado_venezuela}</p>
+            </div>
+            <div class="flex gap-2">
+              ${r.estado !== 'aprobada' ? `<button type="button" onclick="approveSolicitud('${r.id}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold">Aprobar</button>` : ''}
+            </div>
+          </div>
+        `).join('');
+        return;
+      }
+
+      if (state.adminTab === 'servicios') {
+        const mockRows = MOCK_SERVICES.map(m => ({
+          ...m,
+          isMock: true,
+          estado: HIDDEN_MOCK_IDS.includes(m.id) ? 'pausado' : (m.estado || 'activo')
+        }));
+        const all = [...DB_SERVICES.map(s => ({ ...s, isMock: false })), ...mockRows];
+
+        if (!all.length) {
+          box.innerHTML = '<p class="text-sm text-ink-500">No hay servicios aceptados.</p>';
+          return;
+        }
+
+        box.innerHTML = all.map(s => {
+          const tier = getPlanTier(s);
+          return `
+            <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p class="font-bold text-sm">${s.name} <span class="text-xs px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800">${s.estado} • ${tier.toUpperCase()}</span></p>
+                <p class="text-xs text-ink-500">${s.parroquia}, ${s.estado_venezuela} • ${s.price}</p>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="setServiceTier('${s.id}', 'top', ${s.isMock})" class="px-2.5 py-1.5 rounded-lg bg-amber-500 text-white text-xs font-bold">Top</button>
+                <button type="button" onclick="setServiceTier('${s.id}', 'pro', ${s.isMock})" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold">Pro</button>
+                <button type="button" onclick="toggleServiceVisibility('${s.id}', ${s.isMock})" class="px-3 py-1.5 rounded-lg bg-amber-100 text-amber-900 text-xs font-bold">
+                  ${s.estado === 'pausado' ? 'Mostrar en búsqueda' : 'Quitar de búsqueda'}
+                </button>
+                <button type="button" onclick="deleteService('${s.id}', ${s.isMock})" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-bold">
+                  Eliminar
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+        return;
+      }
+
+      if (!LOCAL_PAYMENTS.length) {
+        box.innerHTML = '<p class="text-sm text-ink-500">No hay pagos reportados.</p>';
+        return;
+      }
+      box.innerHTML = LOCAL_PAYMENTS.map(p => `
+        <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p class="font-bold text-sm">${p.negocio} — ${p.plan}</p>
+            <p class="text-xs text-ink-500">${p.metodo} • Ref: ${p.referencia}</p>
+          </div>
+          <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">${p.estado}</span>
+        </div>
+      `).join('');
+    }
+
+    // Init
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+      state.query = e.target.value;
+      renderServices();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'a') {
+        e.preventDefault();
+        openAdminGate();
+      }
+    });
+
+    if (new URLSearchParams(window.location.search).get('admin') === '1') {
+      setTimeout(openAdminGate, 250);
+    }
+
+    populateLocations();
+    renderPills();
+    renderPaymentConfig();
+    renderServices();
+    loadServiciosFromSupabase();
+
+    try {
+      applyTheme(localStorage.getItem('rp_theme') || 'light');
+    } catch (err) {
+      applyTheme('light');
+    }
+  </script>
+</body>
+</html>
